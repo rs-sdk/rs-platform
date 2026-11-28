@@ -23,6 +23,7 @@ impl std::error::Error for RepositoryError {}
 #[derive(Debug)]
 pub enum NoteServiceError {
     Validation(NoteError),
+    NotFound,
     Repository(RepositoryError),
 }
 
@@ -30,6 +31,7 @@ impl fmt::Display for NoteServiceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Validation(err) => write!(f, "invalid note: {err:?}"),
+            Self::NotFound => write!(f, "note not found"),
             Self::Repository(err) => write!(f, "{err}"),
         }
     }
@@ -53,6 +55,11 @@ impl From<RepositoryError> for NoteServiceError {
 #[async_trait]
 pub trait NoteRepository: Send + Sync {
     async fn create(&self, note: NewNote) -> Result<Note, RepositoryError>;
+    /// Updates title/body/`updated_at`; `created_at` is preserved. Returns
+    /// `None` when no note exists for `id`.
+    async fn update(&self, id: i64, note: NewNote) -> Result<Option<Note>, RepositoryError>;
+    /// Returns `true` when a note was deleted.
+    async fn delete(&self, id: i64) -> Result<bool, RepositoryError>;
     async fn list(&self) -> Result<Vec<Note>, RepositoryError>;
 }
 
@@ -90,6 +97,30 @@ pub async fn create_note(
 pub async fn list_notes(repository: &dyn NoteRepository) -> Result<Vec<NoteDto>, NoteServiceError> {
     let notes = repository.list().await?;
     Ok(notes.iter().map(note_dto).collect())
+}
+
+/// Validates input and updates an existing note. `created_at` is preserved.
+pub async fn update_note(
+    repository: &dyn NoteRepository,
+    id: i64,
+    title: &str,
+    body: &str,
+    now: i64,
+) -> Result<NoteDto, NoteServiceError> {
+    let new_note = NewNote::new(title, body, now)?;
+    let note = repository
+        .update(id, new_note)
+        .await?
+        .ok_or(NoteServiceError::NotFound)?;
+    Ok(note_dto(&note))
+}
+
+/// Deletes a note. Returns `false` when no note exists for `id`.
+pub async fn delete_note(
+    repository: &dyn NoteRepository,
+    id: i64,
+) -> Result<bool, NoteServiceError> {
+    repository.delete(id).await.map_err(NoteServiceError::from)
 }
 
 /// In-memory [`NoteRepository`] for tests and local development.
@@ -140,6 +171,30 @@ impl NoteRepository for MemoryNoteRepository {
         Ok(note)
     }
 
+    async fn update(&self, id: i64, note: NewNote) -> Result<Option<Note>, RepositoryError> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| RepositoryError("memory note store lock poisoned".to_owned()))?;
+        let Some(existing) = state.notes.iter_mut().find(|n| n.id == id) else {
+            return Ok(None);
+        };
+        existing.title = note.title;
+        existing.body = note.body;
+        existing.updated_at = note.updated_at;
+        Ok(Some(existing.clone()))
+    }
+
+    async fn delete(&self, id: i64) -> Result<bool, RepositoryError> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| RepositoryError("memory note store lock poisoned".to_owned()))?;
+        let before = state.notes.len();
+        state.notes.retain(|n| n.id != id);
+        Ok(state.notes.len() != before)
+    }
+
     async fn list(&self) -> Result<Vec<Note>, RepositoryError> {
         let state = self
             .state
@@ -151,7 +206,10 @@ impl NoteRepository for MemoryNoteRepository {
 
 #[cfg(test)]
 mod tests {
-    use super::{MemoryNoteRepository, NoteRepository, NoteServiceError, create_note, list_notes};
+    use super::{
+        MemoryNoteRepository, NoteRepository, NoteServiceError, create_note, delete_note,
+        list_notes, update_note,
+    };
     use starter_domain::NoteError;
 
     #[tokio::test]
@@ -183,6 +241,44 @@ mod tests {
             err,
             NoteServiceError::Validation(NoteError::EmptyTitle)
         ));
+    }
+
+    #[tokio::test]
+    async fn update_note_preserves_created_at() {
+        let repo = MemoryNoteRepository::new();
+        let created = create_note(&repo, "old", "body", 10)
+            .await
+            .expect("create succeeds");
+
+        let updated = update_note(&repo, created.id, "new", "edited", 20)
+            .await
+            .expect("update succeeds");
+
+        assert_eq!(updated.title, "new");
+        assert_eq!(updated.body, "edited");
+        assert_eq!(updated.created_at, created.created_at);
+        assert_eq!(updated.updated_at, 20);
+    }
+
+    #[tokio::test]
+    async fn update_and_delete_missing_note_report_not_found() {
+        let repo = MemoryNoteRepository::new();
+        let err = update_note(&repo, 99, "x", "y", 0)
+            .await
+            .expect_err("missing note rejected");
+        assert!(matches!(err, NoteServiceError::NotFound));
+        assert!(!delete_note(&repo, 99).await.expect("delete succeeds"));
+    }
+
+    #[tokio::test]
+    async fn delete_note_removes_it_from_list() {
+        let repo = MemoryNoteRepository::new();
+        let note = create_note(&repo, "doomed", "", 0)
+            .await
+            .expect("create succeeds");
+
+        assert!(delete_note(&repo, note.id).await.expect("delete succeeds"));
+        assert!(list_notes(&repo).await.expect("list succeeds").is_empty());
     }
 
     #[tokio::test]

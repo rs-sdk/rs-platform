@@ -55,3 +55,24 @@ export async function createNote(title: string, body: string): Promise<Note> {
     body: JSON.stringify({ title, body }),
   });
 }
+
+export async function updateNote(id: number, title: string, body: string): Promise<Note> {
+  if (isTauri()) {
+    return invoke<Note>("notes_update", { id, request: { title, body } });
+  }
+  return apiRequest<Note>(`/api/notes/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ title, body }),
+  });
+}
+
+export async function deleteNote(id: number): Promise<void> {
+  if (isTauri()) {
+    await invoke<boolean>("notes_delete", { id });
+    return;
+  }
+  const response = await fetch(`/api/notes/${id}`, { method: "DELETE" });
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Delete failed with HTTP ${response.status}`);
+  }
+}

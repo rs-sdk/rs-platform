@@ -85,6 +85,31 @@ impl NoteRepository for SqliteNoteRepository {
         row_to_note(&row)
     }
 
+    async fn update(&self, id: i64, note: NewNote) -> Result<Option<Note>, RepositoryError> {
+        let row = sqlx::query(
+            "UPDATE notes SET title = ?, body = ?, updated_at = ?
+             WHERE id = ?
+             RETURNING id, title, body, created_at, updated_at",
+        )
+        .bind(&note.title)
+        .bind(&note.body)
+        .bind(note.updated_at)
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_err)?;
+        row.as_ref().map(row_to_note).transpose()
+    }
+
+    async fn delete(&self, id: i64) -> Result<bool, RepositoryError> {
+        let result = sqlx::query("DELETE FROM notes WHERE id = ?")
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .map_err(repo_err)?;
+        Ok(result.rows_affected() > 0)
+    }
+
     async fn list(&self) -> Result<Vec<Note>, RepositoryError> {
         let rows =
             sqlx::query("SELECT id, title, body, created_at, updated_at FROM notes ORDER BY id")
@@ -125,6 +150,39 @@ mod tests {
         assert_eq!(notes.len(), 2);
         assert_eq!(notes[0].title, "first");
         assert_eq!(notes[1].title, "second");
+    }
+
+    #[tokio::test]
+    async fn sqlite_repository_updates_and_deletes() {
+        let repo = SqliteNoteRepository::in_memory()
+            .await
+            .expect("in-memory repository connects");
+        let created = repo
+            .create(NewNote::new("before", "body", 1).expect("valid"))
+            .await
+            .expect("insert succeeds");
+
+        let updated = repo
+            .update(
+                created.id,
+                NewNote::new("after", "edited", 99).expect("valid"),
+            )
+            .await
+            .expect("update succeeds")
+            .expect("note exists");
+        assert_eq!(updated.title, "after");
+        assert_eq!(updated.created_at, 1);
+        assert_eq!(updated.updated_at, 99);
+
+        assert!(
+            repo.update(4242, NewNote::new("x", "", 0).expect("valid"))
+                .await
+                .expect("update succeeds")
+                .is_none()
+        );
+        assert!(repo.delete(created.id).await.expect("delete succeeds"));
+        assert!(!repo.delete(created.id).await.expect("delete succeeds"));
+        assert!(repo.list().await.expect("list succeeds").is_empty());
     }
 
     #[tokio::test]

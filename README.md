@@ -124,7 +124,7 @@ Both `Cargo.lock` and `pnpm-lock.yaml` are committed so CI and fresh checkouts r
 
 ## Current scope and deliberate TODOs
 
-This is a starter, not a finished application. It includes a shared `Note` entity with SQLite persistence (`SqliteNoteRepository`), a health use case, Tauri IPC commands, Axum routes, a React screen with a notes form, CI scaffolding, and storage abstractions. It does **not** yet include authentication, note update/delete operations, sync, app update signing, push notifications, or OS-specific background services.
+This is a starter, not a finished application. It includes a shared `Note` entity with SQLite persistence (`SqliteNoteRepository`), a health use case, Tauri IPC commands, Axum routes, a React screen with a notes form, CI scaffolding, and storage abstractions. It does **not** yet include authentication, note search/pagination, sync, app update signing, push notifications, or OS-specific background services.
 
 Before publishing, configure your application identifier in `apps/client/src-tauri/tauri.conf.json`, add real app icons, review Tauri capabilities/CSP, and configure code signing and release secrets for each platform.
 

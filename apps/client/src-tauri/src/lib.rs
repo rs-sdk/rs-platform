@@ -23,7 +23,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::health,
             commands::notes_list,
-            commands::notes_create
+            commands::notes_create,
+            commands::notes_update,
+            commands::notes_delete
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");

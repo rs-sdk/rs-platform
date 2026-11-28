@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { createNote, getHealth, listNotes, type HealthResponse, type Note } from "./lib/api";
+import {
+  createNote,
+  deleteNote,
+  getHealth,
+  listNotes,
+  updateNote,
+  type HealthResponse,
+  type Note,
+} from "./lib/api";
 
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -8,6 +16,7 @@ export default function App() {
   const [notesError, setNotesError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const refreshNotes = useCallback(() => {
@@ -38,20 +47,47 @@ export default function App() {
     refreshNotes();
   }, [refreshNotes]);
 
+  const resetForm = () => {
+    setTitle("");
+    setBody("");
+    setEditingId(null);
+  };
+
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting || !title.trim()) return;
     setSubmitting(true);
     setNotesError(null);
     try {
-      await createNote(title, body);
-      setTitle("");
-      setBody("");
+      if (editingId === null) {
+        await createNote(title, body);
+      } else {
+        await updateNote(editingId, title, body);
+      }
+      resetForm();
       refreshNotes();
     } catch (reason) {
       setNotesError(reason instanceof Error ? reason.message : "Unable to save note");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const onEdit = (note: Note) => {
+    setEditingId(note.id);
+    setTitle(note.title);
+    setBody(note.body);
+    setNotesError(null);
+  };
+
+  const onDelete = async (id: number) => {
+    setNotesError(null);
+    try {
+      await deleteNote(id);
+      if (editingId === id) resetForm();
+      refreshNotes();
+    } catch (reason) {
+      setNotesError(reason instanceof Error ? reason.message : "Unable to delete note");
     }
   };
 
@@ -107,9 +143,16 @@ export default function App() {
             onChange={(event) => setBody(event.target.value)}
             rows={3}
           />
-          <button className="note-submit" type="submit" disabled={submitting || !title.trim()}>
-            {submitting ? "Saving…" : "Add note"}
-          </button>
+          <div className="note-actions">
+            <button className="note-submit" type="submit" disabled={submitting || !title.trim()}>
+              {submitting ? "Saving…" : editingId === null ? "Add note" : "Save changes"}
+            </button>
+            {editingId !== null ? (
+              <button className="note-cancel" type="button" onClick={resetForm} disabled={submitting}>
+                Cancel
+              </button>
+            ) : null}
+          </div>
         </form>
         {notesError ? <p className="error">{notesError}</p> : null}
         {notes.length === 0 ? (
@@ -118,7 +161,15 @@ export default function App() {
           <ul className="note-list">
             {notes.map((note) => (
               <li key={note.id} className="note-item">
-                <strong>{note.title}</strong>
+                <div className="note-item-head">
+                  <strong>{note.title}</strong>
+                  <span className="note-item-actions">
+                    <button type="button" onClick={() => onEdit(note)}>Edit</button>
+                    <button type="button" className="note-delete" onClick={() => onDelete(note.id)}>
+                      Delete
+                    </button>
+                  </span>
+                </div>
                 {note.body ? <p>{note.body}</p> : null}
               </li>
             ))}
