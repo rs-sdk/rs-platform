@@ -6,5 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+async-trait.workspace = true
 starter-contracts = { path = "../contracts" }
+starter-domain = { path = "../domain" }
 starter-platform = { path = "../platform" }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }

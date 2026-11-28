@@ -7,6 +7,13 @@ license.workspace = true
 
 [dependencies]
 axum = "0.8"
+serde_json.workspace = true
 starter-application = { path = "../../crates/application" }
+starter-contracts = { path = "../../crates/contracts" }
 starter-infrastructure = { path = "../../crates/infrastructure" }
+starter-storage = { path = "../../crates/storage" }
 tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }

@@ -13,13 +13,14 @@ pnpm-debug.log*
 # Tauri build artifacts
 src-tauri/target/
 apps/client/src-tauri/gen/
-apps/client/src-tauri/icons/*
-!apps/client/src-tauri/icons/.gitkeep
 
 # Local environment and secrets
 .env
 .env.*
 !.env.example
+
+# Local dev database (default DATABASE_URL=sqlite://data/app.db)
+/data/
 
 # Editors / OS
 .DS_Store
