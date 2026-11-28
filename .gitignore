@@ -19,6 +19,9 @@ apps/client/src-tauri/gen/
 .env.*
 !.env.example
 
+# Local dev database (default DATABASE_URL=sqlite://data/app.db)
+/data/
+
 # Editors / OS
 .DS_Store
 .idea/
