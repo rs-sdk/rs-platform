@@ -2,6 +2,8 @@
 
 use starter_contracts::HealthResponse;
 
+pub mod notes;
+
 pub fn health() -> HealthResponse {
     HealthResponse {
         status: "ok".to_owned(),

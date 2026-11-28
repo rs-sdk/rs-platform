@@ -1,14 +1,33 @@
 //! Storage boundary. Keep database-specific types out of application/domain crates.
+//!
+//! Repository ports are defined by `starter-application`; this crate provides
+//! implementations. `SqliteNoteRepository` is the current persistent backend.
 
 use std::{
     collections::BTreeMap,
     sync::{Arc, RwLock},
 };
 
+pub mod sqlite;
+
+pub use sqlite::SqliteNoteRepository;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StorageError {
     LockPoisoned,
+    Database(String),
 }
+
+impl std::fmt::Display for StorageError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::LockPoisoned => write!(f, "storage lock poisoned"),
+            Self::Database(message) => write!(f, "storage error: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for StorageError {}
 
 pub trait KeyValueStore: Send + Sync {
     fn get(&self, key: &str) -> Result<Option<Vec<u8>>, StorageError>;

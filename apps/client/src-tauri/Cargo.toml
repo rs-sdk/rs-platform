@@ -17,3 +17,4 @@ tauri = "2.12.7"
 starter-application = { path = "../../../crates/application" }
 starter-contracts = { path = "../../../crates/contracts" }
 starter-infrastructure = { path = "../../../crates/infrastructure" }
+starter-storage = { path = "../../../crates/storage" }

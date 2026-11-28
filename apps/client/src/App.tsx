@@ -1,9 +1,22 @@
-import { useEffect, useState } from "react";
-import { getHealth, type HealthResponse } from "./lib/api";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { createNote, getHealth, listNotes, type HealthResponse, type Note } from "./lib/api";
 
 export default function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [notesError, setNotesError] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const refreshNotes = useCallback(() => {
+    listNotes()
+      .then(setNotes)
+      .catch((reason: unknown) => {
+        setNotesError(reason instanceof Error ? reason.message : "Unable to load notes");
+      });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -20,6 +33,27 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    refreshNotes();
+  }, [refreshNotes]);
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting || !title.trim()) return;
+    setSubmitting(true);
+    setNotesError(null);
+    try {
+      await createNote(title, body);
+      setTitle("");
+      setBody("");
+      refreshNotes();
+    } catch (reason) {
+      setNotesError(reason instanceof Error ? reason.message : "Unable to save note");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <main className="shell">
@@ -53,6 +87,45 @@ export default function App() {
           <p>Connecting to Rust application core…</p>
         )}
       </section>
+
+      <section className="status notes" aria-label="Notes">
+        <div className="status-heading"><span className="pulse" /> NOTES</div>
+        <form className="note-form" onSubmit={onSubmit}>
+          <input
+            className="note-input"
+            type="text"
+            placeholder="Title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            maxLength={200}
+            required
+          />
+          <textarea
+            className="note-input note-body"
+            placeholder="Body (optional)"
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            rows={3}
+          />
+          <button className="note-submit" type="submit" disabled={submitting || !title.trim()}>
+            {submitting ? "Saving…" : "Add note"}
+          </button>
+        </form>
+        {notesError ? <p className="error">{notesError}</p> : null}
+        {notes.length === 0 ? (
+          <p>No notes yet.</p>
+        ) : (
+          <ul className="note-list">
+            {notes.map((note) => (
+              <li key={note.id} className="note-item">
+                <strong>{note.title}</strong>
+                {note.body ? <p>{note.body}</p> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <footer>Rust handles the work. The frontend handles the experience.</footer>
     </main>
   );

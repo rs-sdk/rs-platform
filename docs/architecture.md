@@ -12,9 +12,9 @@ The same Vite-built frontend is used by the Tauri shell and by a browser deploym
 
 A desktop/mobile build can work without the Axum server. A hosted web build calls the Axum service. Shared Rust use cases should not depend on Tauri, Axum, HTTP types, or browser APIs.
 
-## Decision 4: Storage is an adapter
+## Decision 4: Storage is an adapter behind an application port
 
-`starter-storage` defines an interface and a test implementation. Add a SQLite implementation behind this crate after defining data ownership, migrations, concurrency, encryption needs, and backup/retention behavior. Prefer SQLx for async SQLite access if the app's workload benefits from it; do not expose SQLx types to domain/application crates.
+`starter-application::notes` defines the `NoteRepository` port; `starter-storage` implements it (`SqliteNoteRepository` via SQLx, `MemoryNoteRepository` for tests). Transport adapters (Axum, Tauri) are the composition root: they construct the repository and inject it as `Arc<dyn NoteRepository>`. Domain/application crates never see SQLx types. The first real entity is `Note` (`crates/domain`); contracts expose `NoteDto`/`CreateNoteRequest` with camelCase JSON.
 
 ## Decision 5: Platform-specific code is isolated
 
@@ -28,10 +28,10 @@ Add macOS, Windows, Linux, iOS, and Android integrations behind `starter-platfor
 
 ## Future SQLite design notes
 
-When a real data model exists, implement persistence inside `crates/storage` behind the existing `KeyValueStore`-style traits (or a new repository trait defined there):
+When more entities appear, keep the same pattern: define the port in `starter-application`, implement it in `starter-storage`, and inject `Arc<dyn …>` at the transport layer.
 
-- Use SQLx with the `sqlite` feature for async access; keep all SQLx types inside `starter-storage`.
-- Define migrations as versioned SQL files embedded in the crate; run them at startup before serving traffic.
+- Migrations are embedded SQL applied on connect (`SqliteNoteRepository::connect`); move to versioned migration files (e.g. `sqlx::migrate!`) once the schema grows.
 - Decide ownership per entity: single-user local DB on desktop/mobile vs. server-owned DB for web deployments. Do not share one database file across Tauri and Axum processes.
 - Evaluate encryption (e.g. SQLCipher) only if the threat model requires it; it changes the build and key-management story.
-- `MemoryStore` uses a synchronous `RwLock`; any async SQLite implementation must not block Tokio worker threads — use `tokio::task::spawn_blocking` or an async driver.
+- `:memory:` SQLite databases are per-connection — the repository pins the pool to one connection for in-memory URLs.
+- SQLx is async, so repository calls must stay on async contexts; never wrap them in blocking calls on Tokio worker threads.

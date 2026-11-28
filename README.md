@@ -29,7 +29,7 @@ Tauri 2 shell                Axum server (apps/server)
 - `crates/application`: use cases and orchestration shared by native and web entry points.
 - `crates/contracts`: serializable frontend/API contracts.
 - `crates/platform`: small platform identification and OS abstraction layer.
-- `crates/storage`: storage interfaces and an in-memory implementation; add SQLite behind this boundary when the data model is defined.
+- `crates/storage`: storage implementations (`SqliteNoteRepository` via SQLx) behind repository ports defined in `starter-application`.
 - `crates/infrastructure`: shared diagnostics setup.
 
 ## Prerequisites
@@ -57,6 +57,8 @@ cargo run -p web-server
 ```
 
 The browser frontend proxies `/api` to `http://127.0.0.1:8787` during development.
+
+The server exposes `GET /api/health`, `GET /api/notes`, and `POST /api/notes`. Configure it with `BIND_ADDR` (default `127.0.0.1:8787`) and `DATABASE_URL` (default `sqlite://data/app.db`; use `sqlite::memory:` for ephemeral data). The Tauri shell stores notes in `notes.db` under the platform app-data directory.
 
 ### Desktop development
 
@@ -92,10 +94,10 @@ cargo check -p desktop-app
 
 ## Frontend / backend boundary
 
-`apps/client/src/lib/api.ts` is the only frontend boundary for the initial health check:
+`apps/client/src/lib/api.ts` is the only frontend boundary for core calls:
 
-- In Tauri, it calls the `health` Rust command through Tauri IPC.
-- In a browser, it calls `/api/health` on the Axum server.
+- In Tauri, it calls the `health`, `notes_list`, and `notes_create` Rust commands through Tauri IPC.
+- In a browser, it calls `/api/health`, `/api/notes` on the Axum server.
 
 Keep UI components independent of the transport. Add new features to `crates/application`, expose them through narrow Tauri commands and/or Axum routes, and update the shared contract in `crates/contracts`.
 
@@ -122,7 +124,7 @@ Both `Cargo.lock` and `pnpm-lock.yaml` are committed so CI and fresh checkouts r
 
 ## Current scope and deliberate TODOs
 
-This is a starter, not a finished application. It includes a minimal shared health use case, a Tauri IPC command, an Axum route, a React screen, CI scaffolding, and a storage abstraction. It does **not** yet include authentication, a production SQLite schema, sync, app update signing, push notifications, or OS-specific background services.
+This is a starter, not a finished application. It includes a shared `Note` entity with SQLite persistence (`SqliteNoteRepository`), a health use case, Tauri IPC commands, Axum routes, a React screen with a notes form, CI scaffolding, and storage abstractions. It does **not** yet include authentication, note update/delete operations, sync, app update signing, push notifications, or OS-specific background services.
 
 Before publishing, configure your application identifier in `apps/client/src-tauri/tauri.conf.json`, add real app icons, review Tauri capabilities/CSP, and configure code signing and release secrets for each platform.
 
