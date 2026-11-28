@@ -1,0 +1,19 @@
+[package]
+name = "desktop-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "desktop_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = "2.7.6"
+
+[dependencies]
+tauri = "2.12.7"
+starter-application = { path = "../../../crates/application" }
+starter-contracts = { path = "../../../crates/contracts" }
+starter-infrastructure = { path = "../../../crates/infrastructure" }

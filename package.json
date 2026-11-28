@@ -1,0 +1,21 @@
+{
+  "name": "rust-cross-platform-starter",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @starter/client dev",
+    "build": "pnpm --filter @starter/client build",
+    "typecheck": "pnpm --filter @starter/client typecheck",
+    "tauri": "pnpm --filter @starter/client tauri",
+    "tauri:dev": "pnpm --filter @starter/client tauri:dev",
+    "tauri:build": "pnpm --filter @starter/client tauri:build",
+    "tauri:android:init": "pnpm --filter @starter/client tauri:android:init",
+    "tauri:ios:init": "pnpm --filter @starter/client tauri:ios:init",
+    "tauri:android:dev": "pnpm --filter @starter/client tauri:android:dev",
+    "tauri:ios:dev": "pnpm --filter @starter/client tauri:ios:dev"
+  }
+}

@@ -1,0 +1,37 @@
+:root {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #eef3fb;
+  background: #101827;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --muted: #9aa9bd;
+  --line: rgba(180, 200, 226, 0.15);
+  --accent: #9ce6c1;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+.shell { width: min(100% - 48px, 1040px); margin: 0 auto; padding: 30px 0 24px; }
+.topbar { display: flex; align-items: center; gap: 12px; color: #c4d1e0; font: 500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .13em; }
+.brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #82d8b1; border-radius: 9px; color: var(--accent); font: 700 17px ui-sans-serif, system-ui, sans-serif; }
+.topbar-tag { margin-left: auto; color: var(--muted); }
+.hero { padding: 104px 0 57px; }
+.eyebrow, .status-heading { color: var(--accent); font: 500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .16em; }
+h1 { margin: 18px 0; font-size: clamp(48px, 8vw, 88px); line-height: .99; letter-spacing: -.075em; }
+h1 span { color: var(--accent); }
+.intro { max-width: 570px; color: #aab8ca; font-size: 17px; line-height: 1.75; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.tile, .status { border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.025); }
+.tile { min-height: 166px; padding: 22px; }
+.tile-icon { color: var(--accent); font-size: 22px; }
+.tile h2 { margin: 18px 0 5px; font-size: 16px; }
+.tile p, .status p { margin: 0; color: var(--muted); font-size: 13px; }
+.status { margin-top: 14px; padding: 20px 22px; }
+.status-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.status strong { color: var(--accent); font-weight: 600; }
+.error { color: #ffb5a8 !important; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+footer { padding-top: 26px; color: #6f8097; font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+@media (max-width: 640px) { .shell { width: min(100% - 32px, 500px); padding-top: 20px; } .hero { padding: 76px 0 36px; } .grid { grid-template-columns: 1fr; } .tile { min-height: 125px; } }

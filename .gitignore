@@ -1,0 +1,29 @@
+# Rust
+/target/
+**/target/
+
+# Node / frontend
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.pnpm-store/
+pnpm-debug.log*
+
+# Tauri build artifacts
+src-tauri/target/
+apps/client/src-tauri/gen/
+apps/client/src-tauri/icons/*
+!apps/client/src-tauri/icons/.gitkeep
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

@@ -1,0 +1,10 @@
+[package]
+name = "starter-application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+starter-contracts = { path = "../contracts" }
+starter-platform = { path = "../platform" }
