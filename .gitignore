@@ -13,8 +13,6 @@ pnpm-debug.log*
 # Tauri build artifacts
 src-tauri/target/
 apps/client/src-tauri/gen/
-apps/client/src-tauri/icons/*
-!apps/client/src-tauri/icons/.gitkeep
 
 # Local environment and secrets
 .env

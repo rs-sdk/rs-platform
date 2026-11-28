@@ -34,16 +34,16 @@ Tauri 2 shell                Axum server (apps/server)
 
 ## Prerequisites
 
-- Rust stable toolchain with `rustfmt` and `clippy` (see `rust-toolchain.toml`).
+- Rust stable toolchain with `rustfmt` and `clippy` (see `rust-toolchain.toml`). The workspace MSRV is Rust 1.90, required by the pinned Tauri 2 dependencies.
 - Node.js **22.12 or newer**.
-- pnpm 10.
+- pnpm **10.34.9** (pinned via `packageManager` in `package.json`; enable with `corepack enable`).
 - Tauri platform prerequisites: https://v2.tauri.app/start/prerequisites/
 
 ## Quick start
 
 ```bash
-# Install JS dependencies
-pnpm install
+# Install JS dependencies (uses the committed pnpm-lock.yaml)
+pnpm install --frozen-lockfile
 
 # Start the browser frontend
 pnpm dev
@@ -79,8 +79,8 @@ Then use `pnpm tauri:android:dev` or `pnpm tauri:ios:dev`. Android builds requir
 
 ```bash
 cargo fmt --all --check
-cargo clippy --workspace --exclude desktop-app --all-targets -- -D warnings
-cargo test --workspace --exclude desktop-app
+cargo clippy --locked --workspace --exclude desktop-app --all-targets -- -D warnings
+cargo test --locked --workspace --exclude desktop-app
 cargo run -p web-server
 ```
 
@@ -111,11 +111,20 @@ Keep UI components independent of the transport. Add new features to `crates/app
 
 See [docs/architecture.md](docs/architecture.md) and [docs/performance.md](docs/performance.md).
 
+## CI
+
+`.github/workflows/ci.yml` runs two independent jobs on every push to `main` and every pull request:
+
+- **Rust core checks** (`ubuntu-latest`): `cargo fmt --all --check`, `cargo clippy --locked --workspace --exclude desktop-app --all-targets -- -D warnings`, and `cargo test --locked --workspace --exclude desktop-app`. The `desktop-app` crate is excluded here because Tauri needs platform system libraries; it is still a workspace member and must be checked on a configured desktop machine.
+- **Frontend checks** (`ubuntu-latest`): pnpm 10.34.9, Node 22, `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm build`.
+
+Both `Cargo.lock` and `pnpm-lock.yaml` are committed so CI and fresh checkouts resolve identical dependency versions.
+
 ## Current scope and deliberate TODOs
 
 This is a starter, not a finished application. It includes a minimal shared health use case, a Tauri IPC command, an Axum route, a React screen, CI scaffolding, and a storage abstraction. It does **not** yet include authentication, a production SQLite schema, sync, app update signing, push notifications, or OS-specific background services.
 
-Before publishing, run `cargo generate-lockfile` and `pnpm install`, then commit both `Cargo.lock` and `pnpm-lock.yaml`. Configure your application identifier, add real app icons, review Tauri capabilities/CSP, and configure code signing and release secrets for each platform.
+Before publishing, configure your application identifier in `apps/client/src-tauri/tauri.conf.json`, add real app icons, review Tauri capabilities/CSP, and configure code signing and release secrets for each platform.
 
 ## License
 
@@ -123,11 +132,4 @@ MIT. See [LICENSE](LICENSE).
 
 ## Publish to GitHub
 
-The scaffold is a local Git repository. To create a **private** GitHub repository and push the initial commit (requires GitHub CLI):
-
-```bash
-gh auth login
-gh repo create rust-cross-platform-starter --private --source . --remote origin --push
-```
-
-Use `--public` instead of `--private` only when you intend the source to be public. If you create the repository on GitHub first, add it as `origin` and run `git push -u origin main`.
+This repository is hosted at `github.com/rs-sdk/rs-platform`. To push additional branches or publish a release, use the normal Git/GitHub workflow (`git push`, `gh pr create`). Configure branch protection and required status checks for `main` in the repository settings if desired.

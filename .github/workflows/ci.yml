@@ -19,8 +19,8 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --exclude desktop-app --all-targets -- -D warnings
-      - run: cargo test --workspace --exclude desktop-app
+      - run: cargo clippy --locked --workspace --exclude desktop-app --all-targets -- -D warnings
+      - run: cargo test --locked --workspace --exclude desktop-app
 
   frontend:
     name: Frontend checks
@@ -34,6 +34,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm build

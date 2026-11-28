@@ -8,5 +8,7 @@ license.workspace = true
 [dependencies]
 axum = "0.8"
 starter-application = { path = "../../crates/application" }
+starter-contracts = { path = "../../crates/contracts" }
 starter-infrastructure = { path = "../../crates/infrastructure" }
 tokio.workspace = true
+tracing.workspace = true

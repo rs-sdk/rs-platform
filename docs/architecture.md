@@ -25,3 +25,13 @@ Add macOS, Windows, Linux, iOS, and Android integrations behind `starter-platfor
 `domain` <- `application` <- transport adapters (`desktop-app`, `web-server`).
 
 `contracts` is a serialization boundary shared by adapters and the frontend schema. Infrastructure and storage are implementation details; avoid allowing them to leak into domain types.
+
+## Future SQLite design notes
+
+When a real data model exists, implement persistence inside `crates/storage` behind the existing `KeyValueStore`-style traits (or a new repository trait defined there):
+
+- Use SQLx with the `sqlite` feature for async access; keep all SQLx types inside `starter-storage`.
+- Define migrations as versioned SQL files embedded in the crate; run them at startup before serving traffic.
+- Decide ownership per entity: single-user local DB on desktop/mobile vs. server-owned DB for web deployments. Do not share one database file across Tauri and Axum processes.
+- Evaluate encryption (e.g. SQLCipher) only if the threat model requires it; it changes the build and key-management story.
+- `MemoryStore` uses a synchronous `RwLock`; any async SQLite implementation must not block Tokio worker threads — use `tokio::task::spawn_blocking` or an async driver.
